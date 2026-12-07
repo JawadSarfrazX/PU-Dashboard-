@@ -11,6 +11,7 @@ export default function usePortalData(user) {
   const [events, setEvents] = useState([]);
   const [feesSummary, setFeesSummary] = useState({ paid: 0, pending: 0, count: 0 });
   const [loading, setLoading] = useState(true);
+  const [tick, setTick] = useState(0);
 
   const userId = user?.id;
   const role = user?.role;
@@ -166,7 +167,7 @@ export default function usePortalData(user) {
 
     load();
     return () => { alive = false; };
-  }, [userId, role]);
+  }, [userId, role, tick]);
 
-  return { record, courses, attendance, results, assignments, notices, events, feesSummary, loading };
+  return { record, courses, attendance, results, assignments, notices, events, feesSummary, loading, reload: () => setTick((t) => t + 1) };
 }

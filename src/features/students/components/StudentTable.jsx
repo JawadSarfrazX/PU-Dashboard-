@@ -1,4 +1,4 @@
-import { BookOpen, KeyRound, Pencil, Trash2 } from "lucide-react";
+import { BookOpen, KeyRound, Pencil, Trash2, UserPlus } from "lucide-react";
 import { formatDate } from "../../../utils/helpers";
 
 const tone = {
@@ -7,7 +7,7 @@ const tone = {
   "On leave": "bg-stone-200 text-stone-700 dark:bg-white/10 dark:text-stone-300",
 };
 
-export default function StudentTable({ rows, onEdit, onDelete, onEnroll, onResetPassword }) {
+export default function StudentTable({ rows, onEdit, onDelete, onEnroll, onResetPassword, onCreateLogin }) {
   if (!rows.length) {
     return (
       <p className="py-10 text-center text-sm text-stone-500 dark:text-stone-400">
@@ -72,6 +72,17 @@ export default function StudentTable({ rows, onEdit, onDelete, onEnroll, onReset
                   >
                     <BookOpen size={15} />
                   </button>
+                  {!s.profile_id && (
+                    <button
+                      type="button"
+                      onClick={() => onCreateLogin(s)}
+                      title="Create login account"
+                      aria-label="Create login"
+                      className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-brand dark:hover:bg-white/10"
+                    >
+                      <UserPlus size={15} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onResetPassword(s)}

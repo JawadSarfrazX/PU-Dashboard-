@@ -20,4 +20,5 @@ export const ROUTES = {
   announcements: "/announcements",
   cms: "/cms",
   services: "/services",
+  applications: "/applications",
 };

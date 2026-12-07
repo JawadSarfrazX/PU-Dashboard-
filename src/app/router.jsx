@@ -17,6 +17,7 @@ import FeesPage from "../features/fees/pages/FeesPage";
 import AssignmentsPage from "../features/assignments/pages/AssignmentsPage";
 import AnnouncementsPage from "../features/announcements/pages/AnnouncementsPage";
 import CmsPage from "../features/cms/pages/CmsPage";
+import ApplicationsPage from "../features/applications/pages/ApplicationsPage";
 import StudentServicesPage from "../features/services/pages/StudentServicesPage";
 
 function Protected({ children, roles }) {
@@ -51,6 +52,7 @@ export default function AppRouter() {
         <Route path={ROUTES.dashboard} element={<DashboardPage />} />
         <Route path={ROUTES.students} element={<StudentsPage />} />
         <Route path={ROUTES.teachers} element={<TeachersPage />} />
+        <Route path={ROUTES.applications} element={<ApplicationsPage />} />
         <Route path={ROUTES.courses} element={<CoursesPage />} />
         <Route path={ROUTES.attendance} element={<AttendancePage />} />
         <Route path={ROUTES.results} element={<ResultsPage />} />

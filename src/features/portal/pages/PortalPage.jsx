@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Layers, LifeBuoy, Megaphone } from "lucide-react";
+import { CalendarDays, Layers, LifeBuoy, Megaphone, Pencil } from "lucide-react";
 import Card from "../../../components/ui/Card";
 import usePortalData from "../hooks/usePortalData";
+import EditProfileModal from "../components/EditProfileModal";
 import { useAuth } from "../../../store/AuthContext";
 import { ROUTES } from "../../../constants/routes";
 
@@ -25,9 +27,10 @@ function Field({ label, value }) {
 }
 
 export default function PortalPage() {
-  const { user } = useAuth();
-  const { record, courses, attendance, results, assignments, notices, events, feesSummary, loading } =
+  const { user, refreshProfile } = useAuth();
+  const { record, courses, attendance, results, assignments, notices, events, feesSummary, loading, reload } =
     usePortalData(user);
+  const [editing, setEditing] = useState(false);
   const isTeacher = user.role === "teacher";
   const firstName = user.name?.split(" ")[0] ?? "";
 
@@ -109,14 +112,22 @@ export default function PortalPage() {
       <div className="grid gap-4 lg:grid-cols-5">
         {/* Profile details */}
         <Card className="anim-fade-up lg:col-span-2">
-          <h2 className="mb-4 font-bold">Profile details</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-bold">Profile details</h2>
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-white transition hover:bg-orange-600"
+            >
+              <Pencil size={12} /> Edit
+            </button>
+          </div>
           <dl className="grid grid-cols-2 gap-4">
             <Field label="Full name" value={user.name} />
-            <Field label="Email" value={user.email} />
+            <Field label="Login email" value={user.email} />
             <Field label="Department" value={record.dept} />
-            {isTeacher ? (
-              <Field label="Teacher record" value={record.email} />
-            ) : (
+            <Field label="Phone" value={record.phone} />
+            {!isTeacher && (
               <>
                 <Field label="Student ID" value={record.student_code} />
                 <Field label="Semester" value={String(record.semester)} />
@@ -124,6 +135,12 @@ export default function PortalPage() {
                 <Field label="Joined" value={record.joined} />
               </>
             )}
+            <div className="col-span-2">
+              <Field label="Address" value={record.address} />
+            </div>
+            <div className="col-span-2">
+              <Field label="About me" value={record.bio} />
+            </div>
           </dl>
         </Card>
 
@@ -222,6 +239,18 @@ export default function PortalPage() {
           )}
         </Card>
       </div>
+
+      <EditProfileModal
+        open={editing}
+        onClose={() => setEditing(false)}
+        user={user}
+        record={record}
+        isTeacher={isTeacher}
+        onSaved={async () => {
+          await refreshProfile();
+          reload();
+        }}
+      />
     </div>
   );
 }

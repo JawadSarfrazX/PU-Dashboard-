@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Search, Pencil, Trash2, KeyRound } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, KeyRound, UserPlus } from "lucide-react";
 import Card from "../../../components/ui/Card";
 import Button from "../../../components/ui/Button";
 import Modal from "../../../components/ui/Modal";
 import Input from "../../../components/ui/Input";
 import { DEPARTMENTS } from "../../../constants/departments";
+import useRealtimeRefresh from "../../../hooks/useRealtimeRefresh";
 import { getTeachers, addTeacher, updateTeacher, deleteTeacher } from "../services/teachers.service";
-import { resetUserPassword } from "../../admin/services/accounts.service";
+import { resetUserPassword, createUserAccount } from "../../admin/services/accounts.service";
 
-const EMPTY = { name: "", dept: "", email: "" };
+const EMPTY = { name: "", dept: "", email: "", password: "" };
 const selectClass =
   "h-11 w-full rounded-xl bg-stone-100 px-3.5 text-sm outline-none ring-1 ring-transparent focus:ring-brand dark:bg-[#1e2330] dark:text-stone-100";
 
@@ -21,13 +22,17 @@ export default function TeachersPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Existing teacher ke liye login account banana
+  const [linkFor, setLinkFor] = useState(null);
+  const [linkForm, setLinkForm] = useState({ email: "", password: "" });
+
   // Password reset
   const [resetFor, setResetFor] = useState(null); // teacher row
   const [newPass, setNewPass] = useState("");
   const [resetMsg, setResetMsg] = useState("");
 
-  async function load() {
-    setLoading(true);
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
     try {
       setRows(await getTeachers());
     } catch (err) {
@@ -40,6 +45,8 @@ export default function TeachersPage() {
   useEffect(() => {
     load();
   }, []);
+
+  useRealtimeRefresh(["teachers"], () => load(true));
 
   const filtered = useMemo(
     () =>
@@ -84,6 +91,34 @@ export default function TeachersPage() {
       await load();
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  function openLink(t) {
+    setLinkFor(t);
+    setLinkForm({ email: t.email ?? "", password: "" });
+    setError("");
+  }
+
+  async function submitLink(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await createUserAccount({
+        role: "teacher",
+        record_id: linkFor.id,
+        name: linkFor.name,
+        dept: linkFor.dept,
+        email: linkForm.email,
+        password: linkForm.password,
+      });
+      setLinkFor(null);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -165,6 +200,16 @@ export default function TeachersPage() {
                   </td>
                   <td className="py-3">
                     <div className="flex justify-end gap-1">
+                      {!t.profile_id && (
+                        <button
+                          onClick={() => openLink(t)}
+                          aria-label="Create login"
+                          title="Create login account"
+                          className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-white/10"
+                        >
+                          <UserPlus size={15} />
+                        </button>
+                      )}
                       <button
                         onClick={() => openReset(t)}
                         disabled={!t.profile_id}
@@ -202,10 +247,40 @@ export default function TeachersPage() {
               ))}
             </select>
           </label>
-          <Input id="t-email" type="email" label="Email (optional)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <Input
+            id="t-email"
+            type="email"
+            label={modal === "new" ? "Login email" : "Contact email"}
+            required={modal === "new"}
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+          {modal === "new" && (
+            <Input
+              id="t-pass"
+              type="password"
+              label="Login password (minimum 6 characters)"
+              minLength={6}
+              required
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          )}
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Saving..." : "Save teacher"}
+          </Button>
+        </form>
+      </Modal>
+
+      {/* Create login for existing teacher */}
+      <Modal open={linkFor !== null} title={`Create login: ${linkFor?.name ?? ""}`} onClose={() => setLinkFor(null)}>
+        <form onSubmit={submitLink} className="space-y-4">
+          <Input id="l-email" type="email" label="Login email" required value={linkForm.email} onChange={(e) => setLinkForm({ ...linkForm, email: e.target.value })} />
+          <Input id="l-pass" type="password" label="Password (minimum 6 characters)" minLength={6} required value={linkForm.password} onChange={(e) => setLinkForm({ ...linkForm, password: e.target.value })} />
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          <Button type="submit" className="w-full" disabled={busy}>
+            {busy ? "Creating..." : "Create login"}
           </Button>
         </form>
       </Modal>

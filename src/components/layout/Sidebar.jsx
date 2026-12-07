@@ -24,8 +24,8 @@ function SidebarContent({ onNavigate }) {
           <GraduationCap size={20} strokeWidth={2.2} />
         </span>
         <div className="flex flex-col">
-          <span className="text-base font-extrabold tracking-tight text-ink dark:text-white">
-            UniManage
+          <span className="text-base font-extrabold tracking-tight text-ink dark:text-black">
+            PUPC-Manage system
           </span>
           <span className="text-[10px] font-medium text-stone-400 dark:text-stone-500">
             Campus Workspace

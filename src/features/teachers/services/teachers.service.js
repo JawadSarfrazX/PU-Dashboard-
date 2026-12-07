@@ -1,4 +1,5 @@
 import { supabase } from "../../../services/supabase";
+import { createUserAccount } from "../../admin/services/accounts.service";
 
 export async function getTeachers() {
   const { data, error } = await supabase
@@ -9,14 +10,9 @@ export async function getTeachers() {
   return data ?? [];
 }
 
-export async function addTeacher({ name, dept, email }) {
-  const { data, error } = await supabase
-    .from("teachers")
-    .insert({ name, dept, email: email || null })
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+// Login account + teacher row dono ek saath banta hai (trigger row banata hai)
+export async function addTeacher({ name, dept, email, password }) {
+  return createUserAccount({ role: "teacher", name, dept, email, password });
 }
 
 export async function updateTeacher(id, { name, dept, email }) {

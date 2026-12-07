@@ -11,16 +11,16 @@ import useStudents from "../hooks/useStudents";
 import StudentTable from "../components/StudentTable";
 import { getCourses } from "../../courses/services/courses.service";
 import { getStudentCourseIds, syncStudentEnrollments } from "../services/students.service";
-import { resetUserPassword } from "../../admin/services/accounts.service";
+import { resetUserPassword, createUserAccount } from "../../admin/services/accounts.service";
 
-const EMPTY = { name: "", dept: "", semester: "1", status: "Active" };
+const EMPTY = { name: "", dept: "", semester: "1", status: "Active", email: "", password: "" };
 const STATUSES = ["Active", "Graduating", "On leave"];
 const selectClass =
   "h-11 w-full rounded-xl border border-stone-200 bg-stone-100 px-3.5 text-sm outline-none ring-1 ring-transparent focus:border-brand focus:ring-brand/20 dark:border-white/10 dark:bg-[#1e2330] dark:text-stone-100";
 
 export default function StudentsPage() {
   const location = useLocation();
-  const { students, loading, error: loadError, create, update, remove } = useStudents();
+  const { students, loading, error: loadError, reload, create, update, remove } = useStudents();
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -34,6 +34,10 @@ export default function StudentsPage() {
   const [allCourses, setAllCourses] = useState([]);
   const [selectedCourses, setSelectedCourses] = useState([]);
   const [enrollBusy, setEnrollBusy] = useState(false);
+
+  // Existing student ke liye login banana
+  const [linkFor, setLinkFor] = useState(null);
+  const [linkForm, setLinkForm] = useState({ email: "", password: "" });
 
   // Password reset modal
   const [resetFor, setResetFor] = useState(null);
@@ -139,6 +143,35 @@ export default function StudentsPage() {
     }
   }
 
+  function openLink(s) {
+    setLinkFor(s);
+    setLinkForm({ email: "", password: "" });
+    setError("");
+  }
+
+  async function submitLink(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await createUserAccount({
+        role: "student",
+        record_id: linkFor.dbId,
+        name: linkFor.name,
+        dept: linkFor.dept,
+        semester: linkFor.semester,
+        email: linkForm.email,
+        password: linkForm.password,
+      });
+      setLinkFor(null);
+      await reload(true);
+    } catch (err) {
+      setError(err.message || "Unable to create login.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function openReset(s) {
     setResetFor(s);
     setNewPass("");
@@ -204,6 +237,7 @@ export default function StudentsPage() {
           onDelete={handleDelete}
           onEnroll={openEnroll}
           onResetPassword={openReset}
+          onCreateLogin={openLink}
         />
       )}
 
@@ -261,6 +295,27 @@ export default function StudentsPage() {
               </select>
             </label>
           </div>
+          {modal === "new" && (
+            <>
+              <Input
+                id="st-email"
+                type="email"
+                label="Login email"
+                required
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+              <Input
+                id="st-pass"
+                type="password"
+                label="Login password (minimum 6 characters)"
+                minLength={6}
+                required
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+            </>
+          )}
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           <Button type="submit" variant="brand" className="w-full" disabled={busy}>
             {busy ? "Saving..." : "Save student"}
@@ -315,6 +370,18 @@ export default function StudentsPage() {
           )}
           <Button type="submit" variant="brand" className="w-full" disabled={enrollBusy}>
             {enrollBusy ? "Saving..." : `Save enrollments (${selectedCourses.length})`}
+          </Button>
+        </form>
+      </Modal>
+
+      {/* Create login for existing student */}
+      <Modal open={linkFor !== null} title={`Create login: ${linkFor?.name ?? ""}`} onClose={() => setLinkFor(null)}>
+        <form onSubmit={submitLink} className="space-y-4">
+          <Input id="sl-email" type="email" label="Login email" required value={linkForm.email} onChange={(e) => setLinkForm({ ...linkForm, email: e.target.value })} />
+          <Input id="sl-pass" type="password" label="Password (minimum 6 characters)" minLength={6} required value={linkForm.password} onChange={(e) => setLinkForm({ ...linkForm, password: e.target.value })} />
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          <Button type="submit" variant="brand" className="w-full" disabled={busy}>
+            {busy ? "Creating..." : "Create login"}
           </Button>
         </form>
       </Modal>

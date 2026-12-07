@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../services/supabase";
+import useRealtimeRefresh from "../../../hooks/useRealtimeRefresh";
 
 const STAGES = [
   { key: "applied", name: "Applied" },
@@ -53,8 +54,8 @@ export default function useDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError("");
     try {
       const [students, teachers, courses] = await Promise.all([
@@ -174,5 +175,11 @@ export default function useDashboard() {
     load();
   }, [load]);
 
-  return { data, loading, error, reload: load };
+  // Live: naya student/teacher/course/fee/attendance aate hi dashboard update
+  useRealtimeRefresh(
+    ["students", "teachers", "courses", "enrollments", "fees", "attendance", "applications"],
+    () => load(true)
+  );
+
+  return { data, loading, error, reload: () => load() };
 }

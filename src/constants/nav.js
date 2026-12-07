@@ -10,6 +10,7 @@ import {
   Megaphone,
   Layers,
   LifeBuoy,
+  ClipboardList,
 } from "lucide-react";
 import { ROUTES } from "./routes";
 
@@ -26,6 +27,7 @@ export const NAV = [
     items: [
       { label: "Students", to: ROUTES.students, icon: GraduationCap },
       { label: "Teachers", to: ROUTES.teachers, icon: Users },
+      { label: "Admissions", to: ROUTES.applications, icon: ClipboardList },
     ],
   },
   {
