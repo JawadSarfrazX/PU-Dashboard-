@@ -15,6 +15,7 @@ import AttendancePage from "../features/attendance/pages/AttendancePage";
 import ResultsPage from "../features/results/pages/ResultsPage";
 import FeesPage from "../features/fees/pages/FeesPage";
 import AssignmentsPage from "../features/assignments/pages/AssignmentsPage";
+import StudentAssignmentsPage from "../features/assignments/pages/StudentAssignmentsPage";
 import AnnouncementsPage from "../features/announcements/pages/AnnouncementsPage";
 import CmsPage from "../features/cms/pages/CmsPage";
 import ApplicationsPage from "../features/applications/pages/ApplicationsPage";
@@ -29,6 +30,11 @@ function Protected({ children, roles }) {
   return children;
 }
 
+function PortalAssignments() {
+  const { user } = useAuth();
+  return user.role === "student" ? <StudentAssignmentsPage /> : <AssignmentsPage />;
+}
+
 export default function AppRouter() {
   return (
     <Routes>
@@ -41,7 +47,7 @@ export default function AppRouter() {
         <Route path={ROUTES.portalAcademics} element={<PortalAcademicsPage />} />
         <Route path={ROUTES.portalAttendance} element={<Protected roles={["teacher", "admin"]}><AttendancePage /></Protected>} />
         <Route path={ROUTES.portalResults} element={<Protected roles={["teacher", "admin"]}><ResultsPage /></Protected>} />
-        <Route path={ROUTES.portalAssignments} element={<Protected roles={["teacher", "admin"]}><AssignmentsPage /></Protected>} />
+        <Route path={ROUTES.portalAssignments} element={<Protected roles={["student", "teacher", "admin"]}><PortalAssignments /></Protected>} />
         <Route path={ROUTES.portalNotices} element={<AnnouncementsPage />} />
         <Route path={ROUTES.portalServices} element={<StudentServicesPage />} />
         <Route path={ROUTES.portalCms} element={<CmsPage />} />

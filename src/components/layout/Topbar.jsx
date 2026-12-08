@@ -165,7 +165,7 @@ export default function Topbar({ onOpenMenu, showQuickAdd = true }) {
     load();
 
     const channel = supabase
-      .channel("notifications-live")
+      .channel("notifications-live-" + Math.random().toString(36).slice(2))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (payload) => {
         setNotifications((prev) => [payload.new, ...prev]);
       })

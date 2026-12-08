@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Inbox, Plus, Search, Trash2 } from "lucide-react";
 import Card from "../../../components/ui/Card";
 import Button from "../../../components/ui/Button";
 import Modal from "../../../components/ui/Modal";
@@ -8,6 +8,7 @@ import Input from "../../../components/ui/Input";
 import { useAuth } from "../../../store/AuthContext";
 import { getMyCourses } from "../../../services/academic.service";
 import { getAssignments, addAssignment, deleteAssignment } from "../services/assignments.service";
+import SubmissionsModal from "../components/SubmissionsModal";
 
 const selectClass =
   "h-11 w-full rounded-xl border border-stone-200 bg-stone-100 px-3.5 text-sm outline-none ring-1 ring-transparent focus:border-brand focus:ring-brand/20 dark:border-white/10 dark:bg-[#1e2330] dark:text-stone-100";
@@ -25,6 +26,7 @@ export default function AssignmentsPage() {
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [viewing, setViewing] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -141,6 +143,9 @@ export default function AssignmentsPage() {
                   {a.course?.code ?? "—"} · Due: {a.due_date || "Not set"}
                 </p>
               </div>
+              <button onClick={() => setViewing(a)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand/15 px-3 text-xs font-bold text-orange-700 hover:bg-brand/25 dark:text-orange-300">
+                <Inbox size={14} /> Submissions
+              </button>
               <button onClick={() => remove(a)} aria-label="Delete" className="rounded-lg p-2 text-stone-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400">
                 <Trash2 size={15} />
               </button>
@@ -148,6 +153,8 @@ export default function AssignmentsPage() {
           ))}
         </div>
       )}
+
+      <SubmissionsModal assignment={viewing} onClose={() => setViewing(null)} />
 
       <Modal open={open} title="New assignment" onClose={() => setOpen(false)}>
         <form onSubmit={submit} className="space-y-4">

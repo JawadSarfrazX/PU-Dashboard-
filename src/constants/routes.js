@@ -1,5 +1,7 @@
 export const ROUTES = {
   login: "/login",
+
+  // Student & Teacher Portal
   portal: "/portal",
   portalCourses: "/portal/courses",
   portalAcademics: "/portal/academics",
@@ -9,16 +11,18 @@ export const ROUTES = {
   portalNotices: "/portal/notices",
   portalServices: "/portal/services",
   portalCms: "/portal/cms",
-  dashboard: "/",
+
+  // Admin Workspace
+  dashboard: "/dashboard",
   students: "/students",
   teachers: "/teachers",
+  applications: "/applications",
   courses: "/courses",
   attendance: "/attendance",
   results: "/results",
-  fees: "/fees",
   assignments: "/assignments",
   announcements: "/announcements",
   cms: "/cms",
   services: "/services",
-  applications: "/applications",
+  fees: "/fees",
 };
