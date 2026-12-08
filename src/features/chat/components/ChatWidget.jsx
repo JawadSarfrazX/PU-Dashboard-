@@ -1,130 +1,99 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Bot, MessageSquare, Send, Sparkles, Trash2, X } from "lucide-react";
+import { supabase } from "../../../services/supabase";
+import { useAuth } from "../../../store/AuthContext";
 
-const QUICK_PROMPTS = [
-  "Total students aur teachers kitne hain?",
-  "Physics department ke students batao",
-  "Latest announcements kya hain?",
-];
+const SUGGESTIONS = {
+  admin: [
+    "Total students aur teachers kitne hain?",
+    "Department wise students batao",
+    "Latest announcements kya hain?",
+  ],
+  teacher: [
+    "Mere assigned courses kaun se hain?",
+    "Mere upcoming assignments aur notices batao",
+    "Latest announcements kya hain?",
+  ],
+  student: [
+    "Meri attendance aur results ka summary batao",
+    "Kya mere fees pending hain?",
+    "Latest notices aur events kya hain?",
+  ],
+};
 
-export default function ChatWidget({ userContext = null }) {
+const GREETING = (name) =>
+  `Assalam-o-Alaikum${name ? ` ${name}` : ""}! Main PU Dashboard AI Assistant hun. Aap mujh se live data, courses, fees ya announcements ke bare mein pooch sakte hain.`;
+
+export default function ChatWidget() {
+  const { user } = useAuth();
+  const firstName = user?.name?.split(" ")[0] ?? "";
+
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content:
-        "Assalam-o-Alaikum! Main PU Dashboard AI Assistant hun. Aap mujh se students, teachers, courses, ya announcements ke bare mein pooch sakte hain.",
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
 
   const [pos, setPos] = useState(() => {
     if (typeof window === "undefined") return { x: 16, y: 16 };
-    return {
-      x: Math.max(12, window.innerWidth - 150),
-      y: 16,
-    };
+    return { x: Math.max(12, window.innerWidth - 150), y: Math.max(12, window.innerHeight - 80) };
   });
 
-  const dragRef = useRef({
-    active: false,
-    moved: false,
-    startX: 0,
-    startY: 0,
-    origX: 0,
-    origY: 0,
-  });
-
+  const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 });
   const rootRef = useRef(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, open]);
+  }, [messages, open, loading]);
+
+  function clamp(x, y) {
+    const box = rootRef.current;
+    const w = box ? box.offsetWidth : 140;
+    const h = box ? box.offsetHeight : 48;
+    return {
+      x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - w - 8)),
+      y: Math.min(Math.max(8, y), Math.max(8, window.innerHeight - h - 8)),
+    };
+  }
 
   useEffect(() => {
-    function clampToViewport() {
-      const box = rootRef.current;
-      const w = box ? box.offsetWidth : 130;
-      const h = box ? box.offsetHeight : 44;
-      const maxX = Math.max(8, window.innerWidth - w - 8);
-      const maxY = Math.max(8, window.innerHeight - h - 8);
-      setPos((prev) => ({
-        x: Math.min(Math.max(8, prev.x), maxX),
-        y: Math.min(Math.max(8, prev.y), maxY),
-      }));
-    }
-
-    function onWindowPointerMove(e) {
+    function onMove(e) {
       const d = dragRef.current;
       if (!d.active) return;
-
       const dx = e.clientX - d.startX;
       const dy = e.clientY - d.startY;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-        d.moved = true;
-      }
-
-      const box = rootRef.current;
-      const w = box ? box.offsetWidth : 130;
-      const h = box ? box.offsetHeight : 44;
-      const maxX = Math.max(8, window.innerWidth - w - 8);
-      const maxY = Math.max(8, window.innerHeight - h - 8);
-
-      setPos({
-        x: Math.min(Math.max(8, d.origX + dx), maxX),
-        y: Math.min(Math.max(8, d.origY + dy), maxY),
-      });
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) d.moved = true;
+      setPos(clamp(d.origX + dx, d.origY + dy));
     }
-
-    function onWindowPointerUp() {
+    function onUp() {
       if (!dragRef.current.active) return;
       dragRef.current.active = false;
-      clampToViewport();
+      setPos((p) => clamp(p.x, p.y));
     }
-
-    window.addEventListener("pointermove", onWindowPointerMove);
-    window.addEventListener("pointerup", onWindowPointerUp);
-    window.addEventListener("pointercancel", onWindowPointerUp);
-    window.addEventListener("resize", clampToViewport);
-
+    function onResize() {
+      setPos((p) => clamp(p.x, p.y));
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("resize", onResize);
     return () => {
-      window.removeEventListener("pointermove", onWindowPointerMove);
-      window.removeEventListener("pointerup", onWindowPointerUp);
-      window.removeEventListener("pointercancel", onWindowPointerUp);
-      window.removeEventListener("resize", clampToViewport);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
+  // Panel khulne/band hone par box viewport ke andar rakho
   useEffect(() => {
-    const box = rootRef.current;
-    if (!box) return;
-    const w = box.offsetWidth;
-    const h = box.offsetHeight;
-    const maxX = Math.max(8, window.innerWidth - w - 8);
-    const maxY = Math.max(8, window.innerHeight - h - 8);
-    setPos((prev) => ({
-      x: Math.min(Math.max(8, prev.x), maxX),
-      y: Math.min(Math.max(8, prev.y), maxY),
-    }));
+    const id = requestAnimationFrame(() => setPos((p) => clamp(p.x, p.y)));
+    return () => cancelAnimationFrame(id);
   }, [open]);
 
   function startDrag(e) {
     if (e.button !== undefined && e.button !== 0) return;
-    if (e.target.closest("button, input, textarea")) return;
-
-    dragRef.current = {
-      active: true,
-      moved: false,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: pos.x,
-      origY: pos.y,
-    };
-  }
-
-  function handleButtonPointerDown(e) {
-    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest("[data-nodrag]")) return;
     dragRef.current = {
       active: true,
       moved: false,
@@ -140,249 +109,196 @@ export default function ChatWidget({ userContext = null }) {
       dragRef.current.moved = false;
       return;
     }
-    setOpen((prev) => !prev);
+    setOpen((o) => !o);
   }
 
   async function sendMessage(text) {
-    const trimmed = text.trim();
-    if (!trimmed || loading) return;
+    const content = text.trim();
+    if (!content || loading) return;
 
-    const nextMessages = [...messages, { role: "user", content: trimmed }];
-    setMessages(nextMessages);
+    const next = [...messages, { role: "user", content }];
+    setMessages(next);
     setInput("");
     setLoading(true);
 
     try {
+      if (!supabase) throw new Error("Supabase configure nahi hai.");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Session expire ho gaya. Dobara login karein.");
+
       const res = await fetch("/.netlify/functions/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: nextMessages,
-          userContext,
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })) }),
       });
 
-      const rawText = await res.text();
-      let data = {};
+      const raw = await res.text();
+      let data = null;
       try {
-        data = rawText ? JSON.parse(rawText) : {};
+        data = raw ? JSON.parse(raw) : null;
       } catch {
-        throw new Error(rawText || `Server returned status ${res.status}`);
+        data = null;
       }
-
-      if (!res.ok) {
-        throw new Error(data?.error || `Request failed (${res.status})`);
+      if (!data) {
+        throw new Error(
+          raw.trim().startsWith("<")
+            ? "AI server nahi mila. Local par 'npx netlify dev' chalayein ya Netlify par deploy karein."
+            : `Server se khali jawab aaya (status ${res.status}).`
+        );
       }
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
 
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: data.reply || "No response received." },
-      ]);
+      setMessages((m) => [...m, { role: "assistant", content: data.reply || "Jawab nahi mil saka." }]);
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: `Error: ${err.message}` },
-      ]);
+      setMessages((m) => [...m, { role: "assistant", content: `Error: ${err.message}` }]);
     } finally {
       setLoading(false);
     }
   }
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    sendMessage(input);
-  }
+  const suggestions = SUGGESTIONS[user?.role] ?? SUGGESTIONS.student;
+  const openBelow = typeof window !== "undefined" ? pos.y < window.innerHeight * 0.45 : false;
 
-  const openBelow =
-    typeof window !== "undefined" ? pos.y < window.innerHeight * 0.45 : true;
+  const panel = open && (
+    <div className="flex h-[480px] w-[360px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#13151b]">
+      <div
+        onPointerDown={startDrag}
+        title="Header ko drag karke chat box move karein"
+        style={{ touchAction: "none" }}
+        className="flex cursor-grab select-none items-center justify-between border-b border-stone-200 bg-gradient-to-r from-stone-900 to-stone-800 px-4 py-3 text-white active:cursor-grabbing dark:border-white/10"
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 items-center justify-center rounded-xl bg-brand text-white">
+            <Bot size={17} />
+          </span>
+          <div>
+            <p className="flex items-center gap-1 text-sm font-bold">
+              PU Live AI Assistant <Sparkles size={12} className="text-brand" />
+            </p>
+            <p className="text-[11px] capitalize text-white/60">Live Database · {user?.role} mode</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1" data-nodrag>
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMessages([])}
+              title="Clear chat"
+              aria-label="Clear chat"
+              className="rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close chat"
+            className="rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="flex justify-start">
+          <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-stone-100 px-3.5 py-2.5 text-xs leading-relaxed text-stone-800 dark:bg-white/[0.08] dark:text-stone-100">
+            {GREETING(firstName)}
+          </div>
+        </div>
+
+        {messages.length === 0 && (
+          <div className="space-y-2">
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => sendMessage(s)}
+                className="block w-full rounded-xl bg-stone-100 px-3 py-2 text-left text-xs font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-white/[0.06] dark:text-stone-200 dark:hover:bg-white/10"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div
+              className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                m.role === "user"
+                  ? "bg-brand text-white"
+                  : "bg-stone-100 text-stone-800 dark:bg-white/[0.08] dark:text-stone-100"
+              }`}
+            >
+              {m.content}
+            </div>
+          </div>
+        ))}
+
+        {loading && <p className="text-xs text-stone-400">Checking live data...</p>}
+        <div ref={bottomRef} />
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          sendMessage(input);
+        }}
+        className="flex gap-2 border-t border-stone-200 p-3 dark:border-white/10"
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask about students, teachers..."
+          className="h-10 min-w-0 flex-1 rounded-xl bg-stone-100 px-3 text-xs text-stone-900 outline-none placeholder:text-stone-400 focus:ring-2 focus:ring-brand/30 dark:bg-[#1e2330] dark:text-stone-100"
+        />
+        <button
+          type="submit"
+          disabled={loading || !input.trim()}
+          aria-label="Send message"
+          className="flex h-10 items-center gap-1 rounded-xl bg-brand px-3.5 text-xs font-bold text-white transition hover:bg-brand-hover disabled:opacity-50"
+        >
+          <Send size={14} />
+        </button>
+      </form>
+    </div>
+  );
+
+  const toggle = (
+    <button
+      type="button"
+      onPointerDown={startDrag}
+      onClick={handleToggleClick}
+      title="Kahin bhi drag karein, click se open/close"
+      style={{ touchAction: "none" }}
+      className="flex cursor-grab select-none items-center gap-2 rounded-full bg-brand px-4 py-3 text-xs font-bold text-white shadow-xl shadow-brand/35 transition hover:scale-105 active:cursor-grabbing active:scale-95"
+    >
+      {open ? <X size={16} /> : <MessageSquare size={16} />}
+      <span>{open ? "Hide Chat" : "AI Assistant"}</span>
+    </button>
+  );
 
   return (
     <div
       ref={rootRef}
-      style={{
-        left: `${pos.x}px`,
-        top: `${pos.y}px`,
-        touchAction: "none",
-      }}
-      className="fixed z-[99999] max-w-[calc(100vw-16px)] font-sans"
+      style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
+      className="fixed z-[99999] flex max-w-[calc(100vw-16px)] flex-col items-end gap-2 font-sans"
     >
-      {open && openBelow && (
-        <div className="mb-2 w-[340px] max-w-[calc(100vw-16px)] rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden flex flex-col">
-          <div
-            onPointerDown={startDrag}
-            title="Drag header to move chat box"
-            className="bg-slate-900 text-white px-3.5 py-2.5 flex items-center justify-between cursor-grab active:cursor-grabbing select-none"
-          >
-            <div>
-              <div className="text-sm font-semibold leading-tight">PU Live AI Assistant</div>
-              <div className="text-[11px] text-sky-300">Drag header • Live Database</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-slate-300 hover:text-white text-sm px-2 py-1"
-              aria-label="Close chat"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="h-72 overflow-y-auto p-3 space-y-2.5 bg-slate-50">
-            {messages.map((msg, idx) => {
-              const isUser = msg.role === "user";
-              return (
-                <div
-                  key={idx}
-                  className={`flex ${isUser ? "justify-end" : "justify-start"}`}
-                >
-                  <div
-                    className={`max-w-[85%] rounded-lg px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap break-words ${
-                      isUser
-                        ? "bg-sky-600 text-white"
-                        : "bg-white text-slate-800 border border-slate-200"
-                    }`}
-                  >
-                    {msg.content}
-                  </div>
-                </div>
-              );
-            })}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs text-slate-500">
-                  Checking live data...
-                </div>
-              </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          <div className="px-2 py-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={loading}
-                onClick={() => sendMessage(q)}
-                className="shrink-0 rounded-full bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-700 px-2.5 py-1 text-[11px] border border-slate-200 transition"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-2 bg-white border-t border-slate-200 flex gap-1.5">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about students, teachers..."
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-sky-600"
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="shrink-0 rounded-lg bg-slate-900 hover:bg-sky-700 disabled:opacity-50 text-white px-3 py-1.5 text-xs font-medium transition"
-            >
-              Send
-            </button>
-          </form>
-        </div>
-      )}
-
-      <button
-        type="button"
-        onPointerDown={handleButtonPointerDown}
-        onClick={handleToggleClick}
-        title="Drag anywhere, click to open/close"
-        className="flex items-center gap-2 rounded-full bg-slate-900 hover:bg-sky-700 text-white px-4 py-2 text-xs font-semibold shadow-lg cursor-grab active:cursor-grabbing select-none transition"
-      >
-        <span className="h-2 w-2 rounded-full bg-sky-400" />
-        <span>{open ? "Hide Chat" : "AI Assistant"}</span>
-      </button>
-
-      {open && !openBelow && (
-        <div className="mt-2 w-[340px] max-w-[calc(100vw-16px)] rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden flex flex-col">
-          <div
-            onPointerDown={startDrag}
-            title="Drag header to move chat box"
-            className="bg-slate-900 text-white px-3.5 py-2.5 flex items-center justify-between cursor-grab active:cursor-grabbing select-none"
-          >
-            <div>
-              <div className="text-sm font-semibold leading-tight">PU Live AI Assistant</div>
-              <div className="text-[11px] text-sky-300">Drag header • Live Database</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-slate-300 hover:text-white text-sm px-2 py-1"
-              aria-label="Close chat"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="h-72 overflow-y-auto p-3 space-y-2.5 bg-slate-50">
-            {messages.map((msg, idx) => {
-              const isUser = msg.role === "user";
-              return (
-                <div
-                  key={idx}
-                  className={`flex ${isUser ? "justify-end" : "justify-start"}`}
-                >
-                  <div
-                    className={`max-w-[85%] rounded-lg px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap break-words ${
-                      isUser
-                        ? "bg-sky-600 text-white"
-                        : "bg-white text-slate-800 border border-slate-200"
-                    }`}
-                  >
-                    {msg.content}
-                  </div>
-                </div>
-              );
-            })}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs text-slate-500">
-                  Checking live data...
-                </div>
-              </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          <div className="px-2 py-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={loading}
-                onClick={() => sendMessage(q)}
-                className="shrink-0 rounded-full bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-700 px-2.5 py-1 text-[11px] border border-slate-200 transition"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-2 bg-white border-t border-slate-200 flex gap-1.5">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about students, teachers..."
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-sky-600"
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="shrink-0 rounded-lg bg-slate-900 hover:bg-sky-700 disabled:opacity-50 text-white px-3 py-1.5 text-xs font-medium transition"
-            >
-              Send
-            </button>
-          </form>
-        </div>
+      {openBelow ? (
+        <>
+          {toggle}
+          {panel}
+        </>
+      ) : (
+        <>
+          {panel}
+          {toggle}
+        </>
       )}
     </div>
   );

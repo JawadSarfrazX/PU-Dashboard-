@@ -25,7 +25,14 @@ async function callFn(name, body) {
   return json;
 }
 
-export const resetUserPassword = (profileId, password) =>
-  callFn("admin-reset-password", { profile_id: profileId, password });
+// Password reset seedha Supabase function se hota hai (Netlify ki zaroorat nahi)
+export async function resetUserPassword(profileId, password) {
+  const { error } = await supabase.rpc("admin_set_user_password", {
+    p_profile_id: profileId,
+    p_password: password,
+  });
+  if (error) throw new Error(error.message);
+  return { ok: true };
+}
 
 export const createUserAccount = (payload) => callFn("admin-create-user", payload);
