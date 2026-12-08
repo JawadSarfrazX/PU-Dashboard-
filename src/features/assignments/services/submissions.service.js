@@ -5,7 +5,6 @@ const ALLOWED_EXT = [".pdf", ".doc", ".docx", ".ppt", ".pptx"];
 
 export const ACCEPT = ALLOWED_EXT.join(",");
 
-// File check: type aur size. Error message wapas deta hai, sahi ho to "".
 export function validateFile(file) {
   const name = file.name.toLowerCase();
   if (!ALLOWED_EXT.some((ext) => name.endsWith(ext))) {
@@ -15,18 +14,38 @@ export function validateFile(file) {
   return "";
 }
 
-// Student ka record dhoondhna (user_id se, nahi mila to email se)
+// Student ka record dhoondhna (logged-in user ki profile_id se)
 async function findStudent(user) {
-  let student = null;
+  const { data, error } = await supabase
+    .from("students")
+    .select("*")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (data) return data;
 
-  const byUser = await supabase.from("students").select("*").eq("user_id", user.id).maybeSingle();
-  if (!byUser.error && byUser.data) student = byUser.data;
+  // Record nahi mila: database function se bana/link kar lo
+  const { data: created, error: rpcErr } = await supabase.rpc("ensure_student_record");
+  if (!rpcErr && created?.id) return created;
 
-  if (!student && user.email) {
-    const byEmail = await supabase.from("students").select("*").eq("email", user.email).maybeSingle();
-    if (!byEmail.error && byEmail.data) student = byEmail.data;
-  }
-  return student;
+  const { data: ins, error: insErr } = await supabase
+    .from("students")
+    .insert({
+      profile_id: user.id,
+      student_code: "ST-" + String(user.id).replace(/-/g, "").slice(0, 6),
+      name: user.name || user.email || "Student",
+      dept: "Computer Science",
+      semester: 1,
+      status: "Active",
+    })
+    .select()
+    .single();
+  if (!insErr && ins) return ins;
+
+  throw new Error(
+    "Student record could not be created. Run supabase_submissions.sql in Supabase SQL Editor. Details: " +
+      (rpcErr?.message || insErr?.message || "unknown")
+  );
 }
 
 // Student ki enrolled courses ki assignments + uski apni submission
@@ -92,7 +111,7 @@ export async function submitAssignment({ assignment, student, file }) {
     const old = assignment.submission;
     const { error } = await supabase.from("submissions").update(row).eq("id", old.id);
     if (error) throw error;
-    await supabase.storage.from(BUCKET).remove([old.file_path]); // purani file hata do
+    await supabase.storage.from(BUCKET).remove([old.file_path]);
   } else {
     const { error } = await supabase.from("submissions").insert(row);
     if (error) throw error;

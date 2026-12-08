@@ -21,6 +21,7 @@ import ChatWidget from "../../chat/components/ChatWidget";
 const STUDENT_ITEMS = [
   { label: "Overview", to: ROUTES.portal, icon: LayoutDashboard, end: true },
   { label: "My Courses", to: ROUTES.portalCourses, icon: BookOpen },
+  { label: "Assignments", to: ROUTES.portalAssignments, icon: FileText },
   { label: "Attendance & Results", to: ROUTES.portalAcademics, icon: Award },
   { label: "Student Services", to: ROUTES.portalServices, icon: LifeBuoy },
   { label: "Notices & Events", to: ROUTES.portalNotices, icon: Megaphone },
@@ -57,7 +58,7 @@ function PortalSidebarContent({ items, user, logout, onNavigate }) {
           <GraduationCap size={20} strokeWidth={2.2} />
         </span>
         <div className="flex flex-col">
-          <span className="text-base font-extrabold tracking-tight text-ink dark:text-white">UniManage</span>
+          <span className="text-base font-extrabold tracking-tight text-ink dark:text-white">PUPC-Manage system</span>
           <span className="text-[10px] font-medium capitalize text-stone-400">{user?.role} Portal</span>
         </div>
       </div>

@@ -99,7 +99,7 @@ export default function LoginPage() {
               {isSignup ? "Create account" : "Welcome back"}
             </h1>
             <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-              {isSignup ? "Start your journey with UniManage" : "Sign in to access your portal"}
+              {isSignup ? "Start your journey with PUPC-Manage system" : "Sign in to access your portal"}
             </p>
           </div>
 
@@ -337,7 +337,7 @@ export default function LoginPage() {
         </Card>
 
         <p className="mt-3 sm:mt-4 text-center text-[11px] text-stone-400">
-          Protected by UniManage Security
+          Protected by PUPC-Manage system Security
         </p>
       </div>
     </div>

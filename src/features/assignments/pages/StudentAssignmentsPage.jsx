@@ -34,20 +34,38 @@ function AssignmentRow({ a, student, onChanged, setError }) {
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const status = statusOf(a);
   const { text, cls, Icon } = BADGE[status];
 
-  function pick(e) {
-    const f = e.target.files?.[0];
+  function accept(f) {
     if (!f) return;
     const msg = validateFile(f);
     if (msg) {
       setError(msg);
-      e.target.value = "";
       return;
     }
     setError("");
     setFile(f);
+  }
+
+  function pick(e) {
+    accept(e.target.files?.[0]);
+    e.target.value = "";
+  }
+
+  function onDrop(e) {
+    e.preventDefault();
+    setDragging(false);
+    accept(e.dataTransfer.files?.[0]);
+  }
+
+  function onPaste(e) {
+    const f = e.clipboardData?.files?.[0];
+    if (f) {
+      e.preventDefault();
+      accept(f);
+    }
   }
 
   async function upload() {
@@ -105,21 +123,38 @@ function AssignmentRow({ a, student, onChanged, setError }) {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div
+        tabIndex={0}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+        onPaste={onPaste}
+        className={`mt-3 rounded-2xl border-2 border-dashed p-4 text-center outline-none transition-colors ${
+          dragging
+            ? "border-brand bg-brand/10"
+            : "border-stone-300 bg-white/60 focus:border-brand dark:border-white/15 dark:bg-white/[0.03]"
+        }`}
+      >
         <input ref={inputRef} type="file" accept={ACCEPT} onChange={pick} className="hidden" id={`file-${a.id}`} />
-        <label
-          htmlFor={`file-${a.id}`}
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-ink ring-1 ring-black/10 hover:bg-stone-50 dark:bg-white/10 dark:text-white dark:ring-white/10"
-        >
-          <Upload size={15} /> {a.submission ? "Choose new file" : "Choose file"}
-        </label>
+        <Upload size={20} className="mx-auto text-stone-400" />
+        <p className="mt-1 text-sm font-medium text-ink dark:text-white">
+          Drag & drop your file here, or{" "}
+          <label htmlFor={`file-${a.id}`} className="cursor-pointer font-semibold text-brand underline">
+            browse
+          </label>
+        </p>
+        <p className="text-[11px] text-stone-400">
+          You can also click here and press Ctrl+V to paste a copied file · PDF, Word, PowerPoint · max 10 MB
+        </p>
         {file && (
-          <>
-            <span className="max-w-[200px] truncate text-xs text-stone-600 dark:text-stone-300">{file.name} ({fmtSize(file.size)})</span>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <FileText size={14} className="text-brand" />
+            <span className="max-w-[240px] truncate text-xs text-stone-600 dark:text-stone-300">{file.name} ({fmtSize(file.size)})</span>
             <Button variant="brand" onClick={upload} disabled={busy}>
               {busy ? "Uploading..." : a.submission ? "Replace submission" : "Submit assignment"}
             </Button>
-          </>
+            <button onClick={() => setFile(null)} className="text-xs text-stone-500 underline">Cancel</button>
+          </div>
         )}
       </div>
     </div>
